@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据源配置原型</title>
+<meta name="claude:search" content="行情平台的数据源配置界面原型，手机尺寸。可以查看已接入的数据源列表和状态，点添加选择数据源类型，填写按类型自动生成的配置表单，并模拟测试连接和保存。所有数据都是示例，不发起真实请求。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  /* 布局：单列手机界面，顶部固定标题栏，三个视图（列表 / 选类型 / 表单）切换 */
+  --bg:#f3f5f8; --surface:#ffffff; --line:#dfe4ec; --ink:#16202e; --muted:#627084;
+  --accent:#1f4fd8; --accent-ink:#ffffff; --accent-soft:#e6ecfc;
+  --ok:#12805a; --warn:#a86400; --bad:#c2332f; --off:#8a94a3;
+  --ok-soft:#e1f3ec; --warn-soft:#fbefd9; --bad-soft:#fbe5e4; --off-soft:#e9ecf1;
+  --sans:"IBM Plex Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0f141c; --surface:#18202b; --line:#2a3545; --ink:#e7ecf3; --muted:#93a0b3;
+    --accent:#6f95ff; --accent-ink:#0b1220; --accent-soft:#1d2a47;
+    --ok:#4cc79a; --warn:#e5a94a; --bad:#f0807b; --off:#7d8898;
+    --ok-soft:#143328; --warn-soft:#3a2c12; --bad-soft:#3d1c1b; --off-soft:#232c38;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f141c; --surface:#18202b; --line:#2a3545; --ink:#e7ecf3; --muted:#93a0b3;
+  --accent:#6f95ff; --accent-ink:#0b1220; --accent-soft:#1d2a47;
+  --ok:#4cc79a; --warn:#e5a94a; --bad:#f0807b; --off:#7d8898;
+  --ok-soft:#143328; --warn-soft:#3a2c12; --bad-soft:#3d1c1b; --off-soft:#232c38;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;font-weight:600;margin:0;flex:1;min-width:0}
+.back{border:0;background:none;color:var(--accent);font:inherit;padding:6px 4px 6px 0;cursor:pointer}
+.demo{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+main{padding:16px;display:flex;flex-direction:column;gap:12px;flex:1}
+.btn{font:inherit;font-weight:500;border-radius:8px;padding:10px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.small{padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hint{color:var(--muted);font-size:13px;margin:0}
+
+/* 列表 */
+.src{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--off);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
+.src.ok{border-left-color:var(--ok)} .src.warn{border-left-color:var(--warn)} .src.bad{border-left-color:var(--bad)}
+.src .top{display:flex;align-items:center;gap:8px}
+.src .name{font-weight:600;flex:1;min-width:0;overflow-wrap:anywhere}
+.pill{font-size:12px;font-weight:500;border-radius:999px;padding:1px 9px;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.off{background:var(--off-soft);color:var(--off)}
+.src .meta{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 14px;font-variant-numeric:tabular-nums}
+.src .msg{font-size:13px;color:var(--warn)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:0 6px}
+
+/* 类型选择 */
+.type{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;gap:12px;align-items:center;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
+.type .body{flex:1;min-width:0}
+.type .t{font-weight:600}
+.type .d{font-size:13px;color:var(--muted)}
+.type .key{font-size:12px;color:var(--muted);white-space:nowrap}
+.group{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em;margin:8px 0 -4px}
+
+/* 表单 */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:14px}
+.card h2{font-size:13px;font-weight:600;color:var(--muted);margin:0;letter-spacing:.04em}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:13px;font-weight:500}
+.field .req{color:var(--bad)}
+.field small{color:var(--muted);font-size:12px}
+input[type=text],input[type=password],input[type=number],select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+textarea{font-family:var(--mono);font-size:13px;resize:vertical;min-height:64px}
+input.mono{font-family:var(--mono);font-size:13px}
+.row{display:flex;align-items:center;gap:10px}
+.row .grow{flex:1;min-width:0}
+.row .grow b{font-weight:500;font-size:14px;display:block}
+.row .grow small{color:var(--muted);font-size:12px}
+.sw{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:999px;background:var(--off);position:relative;cursor:pointer;flex:none;margin:0;border:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw:checked{background:var(--accent)} .sw:checked::after{transform:translateX(18px)}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{font-weight:400;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;display:flex;gap:6px;align-items:center;background:var(--bg)}
+.result{border-radius:8px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.result.ok{background:var(--ok-soft);color:var(--ok)} .result.bad{background:var(--bad-soft);color:var(--bad)}
+.result pre{margin:0;font-family:var(--mono);font-size:12px;color:var(--ink);overflow-x:auto;white-space:pre}
+.actions{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px}
+.actions .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px;z-index:9;max-width:90%}
+@media (prefers-reduced-motion:reduce){.sw::after{transition:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+// ---- 每种数据源需要哪些配置项。真实系统里这份声明来自后端适配器，前端只负责渲染 ----
+const TYPES = {
+  ccxt:{name:"加密货币交易所",lib:"ccxt",group:"加密货币",desc:"Binance、OKX、Bybit 等交易所的现货与合约行情",key:"无需 Key",markets:["加密货币"],
+    fields:[
+      {id:"exchange",label:"交易所",type:"select",options:["binance","okx","bybit","coinbase"],required:true},
+      {id:"market_type",label:"行情类型",type:"select",options:["现货","永续合约"]},
+      {id:"api_key",label:"API Key",type:"password",help:"只看行情可以留空。填只读 Key 后可以同步持仓。"},
+      {id:"secret",label:"Secret",type:"password"}],
+    sample:{sym:"BTC/USDT",body:'{ "symbol": "BTC/USDT", "last": 96412.5,\n  "ts": "2026-12-08T11:52:03Z" }'}},
+  akshare:{name:"AkShare",lib:"akshare",group:"A 股 / 港股",desc:"免费的 A 股、港股行情，无需注册",key:"无需 Key",markets:["A 股","港股"],
+    fields:[
+      {id:"markets",label:"接入市场",type:"checks",options:["A 股","港股"],value:["A 股","港股"]},
+      {id:"adjust",label:"K 线复权",type:"select",options:["前复权","后复权","不复权"]}],
+    sample:{sym:"600519",body:'{ "symbol": "600519", "name": "贵州茅台",\n  "last": 1528.00, "ts": "2026-12-08T07:00:00Z" }'}},
+  tushare:{name:"Tushare Pro",lib:"tushare",group:"A 股 / 港股",desc:"A 股行情与财务数据，按积分开放接口",key:"需要 Token",markets:["A 股"],
+    fields:[{id:"token",label:"Token",type:"password",required:true,help:"在 Tushare 个人主页的接口 Token 里复制。"}],
+    sample:{sym:"000001.SZ",body:'{ "ts_code": "000001.SZ", "close": 11.84,\n  "trade_date": "20261208" }'}},
+  futu:{name:"富途 OpenAPI",lib:"futu-api",group:"A 股 / 港股",desc:"港股、美股实时行情，需要本机运行 OpenD",key:"需要 OpenD",markets:["港股","美股"],
+    fields:[
+      {id:"host",label:"OpenD 地址",type:"text",value:"127.0.0.1",required:true,mono:true},
+      {id:"port",label:"端口",type:"number",value:"11111",required:true},
+      {id:"markets",label:"接入市场",type:"checks",options:["港股","美股"],value:["港股"]}],
+    sample:{sym:"HK.00700",body:'{ "code": "HK.00700", "last_price": 412.6,\n  "update_time": "2026-12-08 15:59:58" }'}},
+  yfinance:{name:"Yahoo Finance",lib:"yfinance",group:"美股",desc:"免费的美股行情，延迟约 15 分钟",key:"无需 Key",markets:["美股"],
+    fields:[{id:"prepost",label:"包含盘前盘后",type:"switch",value:false}],
+    sample:{sym:"AAPL",body:'{ "symbol": "AAPL", "regularMarketPrice": 243.1,\n  "regularMarketTime": 1796731200 }'}},
+  polygon:{name:"Polygon",lib:"REST",group:"美股",desc:"美股实时与历史行情，付费套餐更完整",key:"需要 Key",markets:["美股"],
+    fields:[{id:"api_key",label:"API Key",type:"password",required:true},
+            {id:"plan",label:"套餐",type:"select",options:["Basic（免费，延迟）","Starter","Developer"],help:"用来决定请求频率上限。"}],
+    sample:{sym:"NVDA",body:'{ "ticker": "NVDA", "last": { "price": 141.2 },\n  "updated": 1796731200000 }'}},
+  polymarket:{name:"Polymarket",lib:"REST",group:"预测市场",desc:"事件合约的 YES / NO 价格，公开接口",key:"无需 Key",markets:["预测市场"],
+    fields:[{id:"base_url",label:"接口地址",type:"text",value:"https://gamma-api.polymarket.com",mono:true},
+            {id:"wallet",label:"钱包地址",type:"text",mono:true,help:"可选。填了以后可以读取这个地址的持仓。"}],
+    sample:{sym:"某事件 · YES",body:'{ "question": "示例事件", "outcome": "Yes",\n  "price": 0.63, "endDate": "2027-03-31" }'}},
+  http:{name:"通用 HTTP 接口",lib:"自定义",group:"自定义",desc:"任何返回 JSON 的行情接口，填地址和字段位置即可，不用写代码",key:"按接口而定",markets:["自定义"],
+    fields:[
+      {id:"url",label:"请求地址",type:"text",required:true,mono:true,value:"https://api.example.com/quote?symbol={symbol}",help:"{symbol} 会被替换成标的代码。"},
+      {id:"method",label:"请求方法",type:"select",options:["GET","POST"]},
+      {id:"headers",label:"请求头",type:"textarea",value:"Authorization: Bearer {{密钥}}",help:"每行一个。{{密钥}} 引用下面加密保存的密钥。"},
+      {id:"secret",label:"密钥",type:"password"},
+      {id:"price_path",label:"价格在返回结果里的位置",type:"text",required:true,mono:true,value:"$.data.last"},
+      {id:"time_path",label:"时间的位置",type:"text",mono:true,value:"$.data.ts"},
+      {id:"volume_path",label:"成交量的位置",type:"text",mono:true,value:"$.data.volume"}],
+    sample:{sym:"DEMO",body:'{ "data": { "last": 12.34, "ts": 1796731200,\n            "volume": 58200 } }\n→ 价格 12.34 · 时间 11:20:00 · 成交量 58,200'}}
+};
+const COMMON = [
+  {id:"interval",label:"刷新间隔（秒）",type:"number",value:"10",help:"每隔多久取一次最新价。"},
+  {id:"proxy",label:"代理地址",type:"text",mono:true,help:"可选。只对这个数据源生效，例如 http://127.0.0.1:7890"},
+  {id:"hours_only",label:"只在交易时段采集",sub:"休市时自动暂停，节省请求额度",type:"switch",value:true},
+  {id:"enabled",label:"启用",sub:"关闭后保留配置但停止采集",type:"switch",value:true}
+];
+const STATUS = {ok:"正常",warn:"降级",bad:"失败",off:"未启用"};
+
+let sources = [
+  {id:1,type:"ccxt",name:"Binance 现货",status:"ok",count:12,last:"3 秒前",latency:"180 ms",values:{exchange:"binance"}},
+  {id:2,type:"akshare",name:"AkShare",status:"ok",count:27,last:"8 秒前",latency:"640 ms",values:{}},
+  {id:3,type:"yfinance",name:"Yahoo 美股",status:"warn",count:15,last:"6 分钟前",latency:"—",msg:"请求过于频繁被限流，已自动降低频率",values:{}},
+  {id:4,type:"polymarket",name:"Polymarket",status:"off",count:4,last:"昨天",latency:"—",values:{enabled:false}}
+];
+let view = {name:"list"};
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function go(v){ view = v; render(); window.scrollTo(0,0); }
+
+function render(){
+  if(view.name==="list") return renderList();
+  if(view.name==="pick") return renderPick();
+  renderForm();
+}
+
+function renderList(){
+  const n = sources.filter(s=>s.status==="ok").length;
+  app.innerHTML = `
+  <header><h1>数据源</h1><span class="demo">原型 · 示例数据</span>
+    <button class="btn primary small" id="add">添加</button></header>
+  <main>
+    <p class="hint">已接入 ${sources.length} 个，${n} 个正常。点任意一个可以修改配置。</p>
+    ${sources.map(s=>{const t=TYPES[s.type];return `
+    <button class="src ${s.status}" data-id="${s.id}">
+      <span class="top"><span class="name">${esc(s.name)}</span><span class="pill ${s.status}">${STATUS[s.status]}</span></span>
+      <span class="tags">${t.markets.map(m=>`<span class="tag">${m}</span>`).join("")}</span>
+      <span class="meta"><span>${s.count} 个标的</span><span>上次采集 ${s.last}</span><span>响应 ${s.latency}</span></span>
+      ${s.msg?`<span class="msg">${esc(s.msg)}</span>`:""}
+    </button>`}).join("")}
+  </main>`;
+  document.getElementById("add").onclick = ()=>go({name:"pick"});
+  app.querySelectorAll(".src").forEach(b=>b.onclick=()=>{
+    const s = sources.find(x=>x.id==b.dataset.id); go({name:"form",type:s.type,src:s});
+  });
+}
+
+function renderPick(){
+  let html = "", last = "";
+  for(const [k,t] of Object.entries(TYPES)){
+    if(t.group!==last){ html += `<div class="group">${t.group}</div>`; last = t.group; }
+    html += `<button class="type" data-k="${k}"><span class="body"><span class="t">${t.name}</span><br><span class="d">${t.desc}</span></span><span class="key">${t.key}</span></button>`;
+  }
+  app.innerHTML = `<header><button class="back" id="back">‹ 返回</button><h1>选择数据源类型</h1></header><main>${html}</main>`;
+  document.getElementById("back").onclick = ()=>go({name:"list"});
+  app.querySelectorAll(".type").forEach(b=>b.onclick=()=>go({name:"form",type:b.dataset.k}));
+}
+
+function fieldHtml(f,vals){
+  const v = vals[f.id]!==undefined ? vals[f.id] : (f.value!==undefined?f.value:"");
+  const id = "f-"+f.id;
+  if(f.type==="switch") return `<div class="row"><div class="grow"><b>${f.label}</b>${f.sub?`<small>${f.sub}</small>`:""}</div><input class="sw" type="checkbox" id="${id}" aria-label="${f.label}" ${v?"checked":""}></div>`;
+  let ctl;
+  if(f.type==="select") ctl = `<select id="${id}">${f.options.map(o=>`<option ${o===v?"selected":""}>${o}</option>`).join("")}</select>`;
+  else if(f.type==="checks") ctl = `<div class="checks">${f.options.map((o,i)=>`<label><input type="checkbox" id="${id}-${i}" ${(v||[]).includes(o)?"checked":""}>${o}</label>`).join("")}</div>`;
+  else if(f.type==="textarea") ctl = `<textarea id="${id}">${esc(v)}</textarea>`;
+  else ctl = `<input id="${id}" type="${f.type}" class="${f.mono?"mono":""}" value="${esc(v)}" ${f.type==="password"?'placeholder="加密保存，保存后不再显示" autocomplete="off"':""}>`;
+  return `<div class="field"><label for="${id}">${f.label}${f.required?' <span class="req">*</span>':""}</label>${ctl}${f.help?`<small>${f.help}</small>`:""}</div>`;
+}
+
+function renderForm(){
+  const t = TYPES[view.type], s = view.src, vals = s?s.values:{};
+  app.innerHTML = `
+  <header><button class="back" id="back">‹ 返回</button><h1>${s?"编辑":"添加"} · ${t.name}</h1></header>
+  <main>
+    <div class="card"><h2>基本信息</h2>
+      <div class="field"><label for="f-name">名称 <span class="req">*</span></label>
+        <input id="f-name" type="text" value="${esc(s?s.name:t.name)}"><small>显示在列表和行情页上，自己认得就行。</small></div>
+    </div>
+    <div class="card"><h2>${t.name} 的连接配置</h2>
+      ${t.fields.length?t.fields.map(f=>fieldHtml(f,vals)).join(""):'<p class="hint">这个数据源不需要任何配置。</p>'}
+    </div>
+    <div class="card"><h2>采集设置</h2>${COMMON.map(f=>fieldHtml(f,vals)).join("")}</div>
+    <div class="card"><h2>测试</h2>
+      <p class="hint">保存前先试取一条行情，确认配置正确。</p>
+      <button class="btn" id="test">测试连接</button>
+      <div id="result"></div>
+    </div>
+    ${s?'<button class="btn" id="del" style="color:var(--bad)">删除这个数据源</button>':""}
+  </main>
+  <div class="actions"><button class="btn" id="cancel">取消</button><button class="btn primary" id="save">保存</button></div>`;
+  const back = ()=>go({name:s?"list":"pick"});
+  document.getElementById("back").onclick = back;
+  document.getElementById("cancel").onclick = ()=>go({name:"list"});
+  document.getElementById("test").onclick = e=>{
+    const btn = e.currentTarget, box = document.getElementById("result");
+    const missing = t.fields.filter(f=>f.required && f.type!=="checks" && !document.getElementById("f-"+f.id).value.trim());
+    if(missing.length){ box.innerHTML = `<div class="result bad">还没填：${missing.map(f=>f.label).join("、")}</div>`; return; }
+    btn.disabled = true; btn.textContent = "正在连接…"; box.innerHTML = "";
+    setTimeout(()=>{ btn.disabled=false; btn.textContent="重新测试";
+      box.innerHTML = `<div class="result ok"><span>连接成功，取到 ${esc(t.sample.sym)} 的行情（原型演示，未真实请求）</span><pre>${esc(t.sample.body)}</pre></div>`;
+    },900);
+  };
+  document.getElementById("save").onclick = ()=>{
+    const name = document.getElementById("f-name").value.trim() || t.name;
+    const on = document.getElementById("f-enabled").checked;
+    if(s){ s.name = name; s.values.enabled = on; if(!on) s.status="off"; else if(s.status==="off") s.status="ok"; }
+    else sources.push({id:Date.now(),type:view.type,name,status:on?"ok":"off",count:0,last:"尚未采集",latency:"—",values:{enabled:on}});
+    go({name:"list"}); toast(s?"已保存":"已添加，接下来去搜索并添加标的");
+  };
+  const del = document.getElementById("del");
+  if(del) del.onclick = ()=>{ sources = sources.filter(x=>x!==s); go({name:"list"}); toast("已删除"); };
+}
+
+function toast(msg){
+  const el = document.createElement("div"); el.className="toast"; el.textContent=msg; el.setAttribute("role","status");
+  document.body.appendChild(el); setTimeout(()=>el.remove(),2200);
+}
+render();
+</script>
+</body>
+</html>
