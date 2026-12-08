@@ -1,0 +1,36 @@
+services:
+  db:
+    image: timescale/timescaledb:latest-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pms
+      POSTGRES_PASSWORD: ${PMS_DB_PASSWORD:-pms}
+      POSTGRES_DB: pms
+    volumes:
+      - pms-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pms -d pms"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      PMS_DATABASE_URL: postgresql+asyncpg://pms:${PMS_DB_PASSWORD:-pms}@db:5432/pms
+      PMS_SECRET_KEY: ${PMS_SECRET_KEY:?先把 .env.example 复制为 .env 并填写 PMS_SECRET_KEY}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "${PMS_BIND:-127.0.0.1}:${PMS_PORT:-8080}:80"
+    depends_on:
+      - backend
+
+volumes:
+  pms-db:
